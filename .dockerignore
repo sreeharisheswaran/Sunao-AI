@@ -1,0 +1,35 @@
+# Python & virtual environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node & build artifacts
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+
+# Secrets & local data (never copy into Docker images)
+.env
+.env.local
+.env.backup
+backend/.env
+backend/.env.backup
+frontend/.env
+backend/data/
+*.db
+*.sqlite3
+uploads/
+
+# OS / IDE / VCS
+.git/
+.vscode/
+.idea/
+*.log
+.DS_Store
+Thumbs.db

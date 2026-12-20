@@ -1,0 +1,57 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-fieldvoice}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fieldvoice_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-fieldvoice}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fieldvoice} -d ${POSTGRES_DB:-fieldvoice}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      SECRET_KEY: ${SECRET_KEY:-CHANGE_ME_TO_A_LONG_RANDOM_SECRET_AT_LEAST_32_CHARS}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-fieldvoice}:${POSTGRES_PASSWORD:-fieldvoice_dev}@postgres:5432/${POSTGRES_DB:-fieldvoice}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_TRANSCRIPTION_MODEL: ${OPENAI_TRANSCRIPTION_MODEL:-gpt-4o-transcribe}
+      OPENAI_REPORT_MODEL: ${OPENAI_REPORT_MODEL:-gpt-4o-2024-08-06}
+      OPENAI_FOLLOWUP_MODEL: ${OPENAI_FOLLOWUP_MODEL:-gpt-4o-2024-08-06}
+      AUDIO_STORAGE_DIR: /app/data/audio
+      MAX_AUDIO_FILE_MB: ${MAX_AUDIO_FILE_MB:-25}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://localhost}
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+      ENABLE_DEMO_SEED_HINTS: ${ENABLE_DEMO_SEED_HINTS:-false}
+    volumes:
+      - audio_data:/app/data/audio
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: /api/v1
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+
+volumes:
+  pgdata:
+  audio_data:
